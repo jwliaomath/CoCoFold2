@@ -65,6 +65,12 @@ one component cache; a component may contain several chains. Per-chain fitting
 does not require one GPU per chain. Each epoch writes both component structures
 and a merged CIF.
 
+## Reproduce the revision experiments
+
+The [reproduction guide](reproduce/README.md) provides a 7U8P example for
+Big and component-parallel refinement and a 6ZBH example for the Fig. 4
+Resampled and Fine-tuning controls. Both include a short real-input smoke run.
+
 ## Parameters, outputs and restart
 
 - `python src/train.py --help` lists controls and parameter explanations;
