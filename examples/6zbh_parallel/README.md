@@ -5,19 +5,13 @@ one cache and one frozen diffusion decoder. Both projections contribute to
 the same particle loss. The default example fits each component as a whole;
 the three-chain component does not require three GPUs.
 
-The B7b short Contextual run passed the author's real Protenix-v1 validation.
-B8 was subsequently accepted for the first four complete epochs (69/69 checks), with structural quality accepted by the author. This does not claim completion of the original ten-epoch job. Independent
-inputs use the same trainer, but a full Independent run is not part of this
-batch's acceptance. CPU tests of the scripts are not model validation.
+The validation notes record the real-weight checks for this example.
+[Validation scope](../../docs/release_validation.md)
 
 ## Reuse prepared inputs
 
-For the author's existing case, use the supplied server manifest and already
-placed component CIFs. Do not regenerate caches, repeat fitting or rerun the
-B7b smoke/resume tests before this full run.
-
-For another installation, copy `contextual.yaml` (or `independent.yaml`) and
-edit its paths. Paths are relative to the manifest, unless absolute. The BCD
+Copy `contextual.yaml` or `independent.yaml` and set the paths to your
+component caches and placed CIFs. Relative paths resolve from the manifest. The BCD
 references used in this example have local chain IDs A/B/C: `chain_id_map`
 maps them to global B/C/D in the merged CIF. If a new reference already uses
 B/C/D, use the identity mapping instead. Never guess a chain correspondence.
@@ -39,6 +33,16 @@ workflow. This example does not download weights, MSA data or particle stacks.
   and generate caches separately with the same model and MSA policy. Replacing
   a Contextual cache path with an Independent cache changes its conditioning;
   neither method is equivalent to full-complex diffusion refinement.
+
+### Larger assemblies in Contextual mode
+
+If full-assembly feature generation exceeds the memory of a single GPU, use
+Anthropic Big to distribute Pairformer across GPUs. Export the pair block for
+each chain group, convert the blocks into contextual caches, and decode each
+cache to an initial structure. Place the components in the experimental frame and run one
+refinement rank per group. [7U8P Big and parallel refinement example](../../reproduce/large_complexes/README.md)
+
+### Prepare Contextual caches for 6ZBH
 
 From the repository root, after configuring `PROTENIX_ROOT_DIR` to contain
 `common/` and `checkpoint/`:
@@ -64,12 +68,16 @@ is a user step; the scripts do not silently align it to a deposited truth model.
 
 ## Full refinement without Slurm
 
+The 6ZBH parallel example uses 3,324 particles selected with CryoSieve from
+EMPIAR-10437. Export the selected particles as a STAR file and use that same
+file and its matching stacks for both parallel modes.
+
 Activate the validated environment, expose two suitable GPUs and run:
 
 ```bash
 python examples/6zbh_parallel/run_case.py run \
   --manifest /path/to/contextual.yaml \
-  --star /path/to/366.star \
+  --star /path/to/particles.star \
   --mrc-dir /path/to/particle/stacks \
   --resource-root /path/to/protenix_resources \
   --output /path/to/new_6zbh_run \
@@ -96,8 +104,7 @@ are off. The peak-2D memory-checkpoint switch remains at its original default.
 Mini-batch=16 is this validated case's setting; the generic trainer default is 12.
 
 If the STAR contains N particles, one epoch has `ceil(N / 32)` optimizer
-steps. The filename `366.star` does not specify its row count. All ranks see
-all N particles in the same order; particles are not sharded between GPUs.
+steps. All ranks process the same N particles in the same order.
 
 ## Outputs and automatic checks
 

@@ -12,7 +12,7 @@ The CPU runner copies only `tests/public_files.json` into an isolated directory.
 It blocks private/model imports, CUDA initialization and network access. It
 records source hashes, environment, each test description/result, totals and
 JUnit XML. A pass requires no failed or unexpectedly skipped selected tests.
-Four CUDA-only tests are explicitly excluded and named in the summary.
+CUDA-only tests are explicitly excluded and named in the summary.
 
 | Level | What is checked | Model use |
 |---|---|---|
@@ -27,6 +27,7 @@ To rerun only affected groups, use `--groups`, for example:
 ```bash
 python tests/run_public_tests.py --groups b9 --output results/release_checks
 python tests/run_public_tests.py --groups b8 --output results/case_audit_checks
+python tests/run_public_tests.py --groups reproduction --output results/reproduction_checks
 ```
 
 Other groups are `public`, `entrypoints`, `gmm`, `b6`, `b6_cli`, `b7b` and
@@ -37,6 +38,7 @@ increase it for a slower machine. Gloo has its own 300-second timeout.
 These results do not establish real-model accuracy. Existing real-weight
 acceptance is documented under [validation scope](../docs/release_validation.md).
 Run real smoke/refine on GPU compute nodes; CPU tests can run on a CPU node
-subject to local cluster policy. Do not repeat passed real-model training after
-a report-only or documentation change. A fresh GPU installation is separately
-validated. Random/fine-tuning remain outside the current public scope.
+subject to local cluster policy. A fresh GPU installation is validated
+separately. The `reproduction` group covers the 6ZBH Resampled and
+Fine-tuning examples with an analytic decoder, Big adapter checks and STAR
+subsetting.

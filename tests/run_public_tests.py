@@ -26,6 +26,7 @@ EXCLUDED = [
     'tests/test_gmm_peak2d_checkpoint.py::Peak2DCheckpointTests::test_cuda_multiple_adamw_steps_and_cpu_amplitudes',
 ]
 DESCRIPTIONS = {
+    'test_ablation_training': 'Resampled and Fine-tuning sampling, per-sample fit and endpoint export',
     'test_alignment_sampler': 'Original sampler, per-chain transforms, saving and export',
     'test_b2_inputs': 'STAR/MRCS, cache and argument preflight',
     'test_b2_inference': 'Inference targets, paths, overwrite protection and failure summaries (mock model)',
@@ -39,6 +40,9 @@ DESCRIPTIONS = {
     'test_checkpoint_io': 'CPU snapshots, atomic writes and overwrite protection',
     'test_epoch_restart': 'Epoch resume, warm-start, optimizers and failure saving policy',
     'test_foundations': 'Public decoder, gradients, structure I/O and entrypoints',
+    'test_big_adapter': 'Big case identity, row-sharded pair export and metadata repair',
+    'test_fig4': 'Figure 4 control presets and launcher argument vectors',
+    'test_smoke_particles': 'One-batch STAR subsetting and metadata preservation',
     'test_record_names': 'Beijing timestamps, job IDs and random record identifiers',
     'test_gmm': 'Real GMM projections and gradients against the historical implementation',
     'test_gmm_width_init': 'Opt-in physical width mapping, legacy defaults and saved GMM precedence',
@@ -91,7 +95,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='New results directory; never overwrite an earlier report.')
     parser.add_argument('--timeout', type=int, default=900, help='Whole pytest process timeout in seconds (default: 900).')
-    parser.add_argument('--groups', nargs='+', choices=['public','entrypoints','gmm','b6','b6_cli','b7b','b7b_cli','b8','b9'],
+    parser.add_argument('--groups', nargs='+', choices=['public','reproduction','entrypoints','gmm','b6','b6_cli','b7b','b7b_cli','b8','b9'],
                         help='Run only affected groups; omitted means the complete public gate.')
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -128,9 +132,11 @@ def main():
                    TORCH_HOME=str(out / 'unused_torch_cache'), HF_HOME=str(out / 'unused_hf_cache'))
         groups = {
             'public': ['tests/public', '--ignore=tests/public/test_public_gate.py',
+                       '--ignore=tests/public/test_ablation_training.py',
                        '--ignore=tests/public/test_b6_case.py','--ignore=tests/public/test_b6_cli.py',
                        '--ignore=tests/public/test_b7b_parallel.py','--ignore=tests/public/test_b7b_cli.py',
                        '--ignore=tests/public/test_b8_case.py','--ignore=tests/public/test_b9_release.py'],
+            'reproduction': ['tests/public/test_ablation_training.py', 'reproduce'],
             'entrypoints': ['tests/public/test_public_gate.py'],
             'gmm': ['tests/test_gmm.py', 'tests/test_gmm_peak3d.py', 'tests/test_gmm_peak2d_checkpoint.py', 'tests/test_gmm_width_init.py'],
             'b6': ['tests/public/test_b6_case.py'],
@@ -194,7 +200,7 @@ def main():
     (out / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
     rows = ['# Public CPU checks', '', f"Passed: {summary['passed']}; counts: {summary.get('counts', {})}",
             '', 'Analytic denoiser; real public sampler/GMM/loss/optimizer/I/O. No real Protenix or weights.',
-            f'Random/fine-tuning outside current public release scope. Multi-process/real parallel: B7b. {len(EXCLUDED)} CUDA-only tests excluded.', '',
+            f'Resampled and Fine-tuning CPU checks are in the reproduction group. Multi-process validation is separate. {len(EXCLUDED)} CUDA-only tests excluded.', '',
             '| Level | Test | Result |', '|---|---|---|']
     rows.extend(f"| {r['level']} | {r['description'].replace('|', '/')} | {r['status']} |" for r in summary['tests'])
     if 'error' in summary:

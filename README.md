@@ -27,10 +27,8 @@ New single-GPU and component-parallel runs default to fixed-frame projection. Th
 [projection-frame guide](docs/parameter_guide.md#projection-frame-single-gpu-and-component-parallel-refinement)
 explains how it differs from the historical `legacy` image placement and
 normalization and how to choose the required `--projection-origin` in the placed
-CIF/map coordinate frame. The initial manuscript results used `legacy`;
-`--projection-frame legacy` remains available for reproduction. Subsequent
-author-reported tests found comparable or better backbone and Cα RMSD for most
-targets, with substantial improvements in several cases.
+CIF/map coordinate frame. Select `--projection-frame legacy` for runs that
+require the historical image placement and normalization conventions.
 
 ## Start with the CPU checks
 
@@ -59,11 +57,20 @@ For experimental particle inputs, see [data requirements](docs/data_requirements
 and the [single-GPU 6ZBH tutorial](docs/particle_tutorial_6zbh.md).
 For independent rigid transforms within one structure, see
 [per-chain alignment](docs/block_rigid_alignment.md).
-For two GPUs, use the [6ZBH Contextual 1+3 example](examples/6zbh_parallel/README.md)
-and [component preparation](docs/component_parallel_tutorial.md). One GPU owns
-one component cache; a component may contain several chains. Per-chain fitting
-does not require one GPU per chain. Each epoch writes both component structures
-and a merged CIF.
+
+## Ablation experiments and large complexes
+
+- **6ZBH ablations.** Run Resampled and Fine-tuning controls with the same
+  initial structure, cache and particle data. The Fine-tuning example uses a
+  diffusion-weight learning rate of `1e-5`. [6ZBH guide](reproduce/fig4/README.md)
+- **Component-parallel refinement.** Start with the two-group 6ZBH example.
+  For Contextual refinement when the full assembly exceeds single-GPU memory,
+  follow the 7U8P example to generate full-assembly features with Anthropic Big
+  and refine seven groups, one GPU per group.
+  [6ZBH two-GPU example](examples/6zbh_parallel/README.md) · [7U8P Big example](reproduce/large_complexes/README.md)
+
+The workflow overview lists the inputs and short GPU checks for these examples.
+[Workflow overview](reproduce/README.md)
 
 ## Parameters, outputs and restart
 

@@ -1,0 +1,11 @@
+{
+  "6ZBH": {
+    "particle_subset": "69",
+    "boxsize": 288,
+    "apix": 1.073,
+    "frc_resolution": 2.146,
+    "projection_origin_A": [154.512, 154.512, 154.512],
+    "microbatch_size": 8,
+    "transR": true
+  }
+}

@@ -11,6 +11,10 @@ import pytest
 import yaml
 
 ROOT=Path(__file__).resolve().parents[2]
+ABLATION_SOURCES = {
+    'src/ablation/README.md', 'src/ablation/__init__.py', 'src/ablation/_train.py',
+    'src/ablation/train_random.py', 'src/ablation/train_finetune.py',
+}
 
 
 def inventory():
@@ -23,7 +27,8 @@ def test_t0_release_archive_roundtrip_and_private_exclusion(tmp_path):
     result=builder(ROOT,tmp_path/'delivery')
     expected=set(inventory())
     assert set(result['files'])==expected
-    assert not any('hetero' in Path(p).parts or 'ablation' in Path(p).parts
+    assert {p for p in expected if p.startswith('src/ablation/')} == ABLATION_SOURCES
+    assert not any('hetero' in Path(p).parts
                    or p in ('src/train_random.py', 'src/train_finetune.py')
                    or Path(p).name == 'train_hetero.py' for p in expected)
     with zipfile.ZipFile(tmp_path/'delivery/CoCoFold2-public.zip') as archive:

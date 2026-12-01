@@ -46,7 +46,7 @@ data/6zbh/
 ├── input/
 │   └── 6zbh.json
 ├── particles/
-│   ├── 366.star
+│   ├── particles.star
 │   └── PARTICLE_STACK.mrcs
 └── fitted/
     └── 6zbh_fitted.cif
@@ -62,14 +62,13 @@ Download and prepare the public data using:
 wget -nH -m ftp://ftp.ebi.ac.uk/empiar/world_availability/10437/data/particles/MSP1_altconf5/
 ```
 
-This download command does not create the example layout above. Prepare your
-STAR file and particle stacks under your chosen data root, or change the command
-paths below to match their actual locations. `366.star` is the example's prepared
-STAR filename, not a file that this download command is guaranteed to produce.
+Prepare a particle subset from the processed dataset and export its STAR as
+`particles/particles.star` under your chosen data root. Record the selection method and
+the number of particles. [Particle subset guide](../reproduce/README.md#prepare-the-particle-subset)
 
-Verify that `rlnImageName` paths in `366.star` resolve when prefixed with `data/6zbh/particles/`. Absolute STAR image paths are used directly. Relative paths resolve under `--mrc_data_dir`, or under the STAR directory when that option is omitted; no trailing slash is required.
-
-Choose and record the particle subset for your experiment; the filename does not encode its row count.
+Verify that the STAR's `rlnImageName` paths resolve. The trainer uses absolute
+image paths directly. Relative paths resolve under `--mrc_data_dir`, or under
+the STAR's directory when that option is omitted.
 
 ## Stage C — Frozen Protenix inference and cache generation
 
@@ -155,7 +154,7 @@ This fitted model is the optimization-frame topology and placement template supp
 
 ```bash
 python -u src/train.py \
-  --star_data_dir data/6zbh/particles/366.star \
+  --star_data_dir data/6zbh/particles/particles.star \
   --mrc_data_dir data/6zbh/particles/ \
   --output_trained_model_dir outputs/6zbh/checkpoint_ \
   --cif_path data/6zbh/fitted/6zbh_fitted.cif \
