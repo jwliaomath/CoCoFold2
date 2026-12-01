@@ -39,6 +39,6 @@ These results do not establish real-model accuracy. Existing real-weight
 acceptance is documented under [validation scope](../docs/release_validation.md).
 Run real smoke/refine on GPU compute nodes; CPU tests can run on a CPU node
 subject to local cluster policy. A fresh GPU installation is validated
-separately. The `reproduction` group covers the Fig. 4 Resampled and
-Fine-tuning controls with an analytic decoder, Big adapter contracts and
-STAR subsetting.
+separately. The `reproduction` group covers the 6ZBH Resampled and
+Fine-tuning examples with an analytic decoder, Big adapter checks and STAR
+subsetting.

@@ -1,43 +1,43 @@
-# Paper examples and server smoke runs
+# Ablation experiments and large-complex refinement
 
-| Result | Workflow |
-| --- | --- |
-| Fig. 4 / Supplementary Table S6 | [6ZBH Resampled and Fine-tuning](fig4/README.md). Fine-tuning uses an AdamW diffusion-weight learning rate of `1e-5`. |
-| Supplementary Fig. S1 / Table S7 | [7U8P J958](large_complexes/README.md). Each refinement mode uses seven GPUs and its own placed components. |
-| Contextual feature preparation for 7U8P | [Anthropic Big adapter](big/README.md). The kit is pinned to `f4f62fa6592ae4938d49b1757bea0cfeff9f468e`. |
+| Example | Experimental particles | What it covers |
+| --- | --- | --- |
+| [6ZBH single-GPU ablations](fig4/README.md) | 1,181 randomly sampled in cryoSPARC | Resampled updates the latent bias with fresh diffusion noise. Fine-tuning updates diffusion weights with fixed noise at a learning rate of `1e-5`. |
+| [6ZBH component-parallel refinement](../examples/6zbh_parallel/README.md) | 3,324 selected with CryoSieve | Refine chain A on one GPU and chains B–D on a second GPU using Independent or Contextual conditioning. |
+| [7U8P component-parallel refinement with Big export](large_complexes/README.md) | 4,956 from EMPIAR-10874 | For Contextual conditioning, generate full-assembly features with Big. Refine seven chain groups on seven GPUs. |
 
-For Contextual refinement, Big processes the full assembly and exports the pair
-blocks selected by the component partition. CoCoFold2 converts the blocks into
-local caches, decodes starting structures and refines the placed components
-against the particle data. Independent refinement starts from separately
-prepared component caches. The case guides specify the chain maps, required
-placement inputs and historical refinement settings.
+Independent refinement starts from one Protenix conditioning cache per
+group. Contextual refinement starts from features computed for the full
+assembly. Both refine the placed components against a common particle loss
+in a shared experimental coordinate frame. The general preparation steps are
+described in the [component-parallel tutorial](../docs/component_parallel_tutorial.md).
 
-Use the CoCoFold2 environment pinned in [installation](../docs/installation.md)
-for refinement and cache conversion. The optional Big stage uses its own
-environment as described in the adapter guide. Obtain the particle subsets,
-placed models, model weights and MSA inputs identified by the case guides
-separately. The checked-in recipes contain code and configuration. The case
-guides give the individual preflight commands.
+Use the CoCoFold2 environment for refinement and cache conversion and the
+pinned Big environment for Big export. Obtain the particle inputs, placed
+models, model weights, and MSA files listed in each guide. [Installation](../docs/installation.md)
 
-## Short server acceptance
+## Prepare the particle subset
 
-1. Run the 6ZBH Resampled and Fine-tuning commands with `--smoke` on one GPU
-   per run. Each uses 32 real particles and performs one optimizer update.
-   Check `model_1.cif` and the run records. The resolved settings should show
-   latent-bias optimization with resampling, and diffusion-weight optimization
-   with fixed noise and a learning rate of `1e-5`, respectively.
-2. To check the 7U8P Big exporter, use `BIG_STEPS=5` with the full assembly on
-   eight GPUs. Convert and decode the seven resulting caches on one GPU,
-   then use the 7U8P Contextual launcher with `--smoke` on seven GPUs. Verify
-   export, cache and decode completion, one update on each rank, and
-   `refinement/model_merged_1.cif`. Archived shards can be used for a check
-   that starts at conversion. Archived contextual caches can be used for a
-   check that starts at refinement.
+Start from a processed particle set with poses and CTF estimates. To sample
+uniformly, randomly draw the desired number of particles from the available
+set and record the selection seed when supported. To select by particle
+quality, use CryoSieve and record the retention settings. Export the selected
+rows as a STAR file with working paths to the image stacks. Use the same STAR
+and stacks for each method being compared.
 
-These runs use a shorter budget for software acceptance. The paper recipes
-use the full particle subsets and ten refinement epochs. To check the scripts
-and package contents in the CPU test environment, run:
+## Short setup checks
+
+- **6ZBH ablations.** Run each control with `--smoke` on one GPU. The launcher uses
+  32 particles for one optimizer update and writes `model_1.cif` and run records.
+  [6ZBH smoke test](fig4/README.md#gpu-smoke-test)
+- **6ZBH parallel.** Use `--dry-run` to check the two-rank launch command
+  before starting refinement. [6ZBH parallel launch](../examples/6zbh_parallel/README.md#full-refinement-without-slurm)
+- **7U8P.** Use `BIG_STEPS=5` for a short full-assembly export on eight GPUs,
+  then convert and decode the seven caches on one GPU. Run the Contextual
+  launcher with `--smoke` on seven GPUs and check `refinement/model_merged_1.cif`.
+  [Big smoke test](big/README.md#smoke-tests) · [7U8P smoke test](large_complexes/README.md#run-a-single-update-smoke-test)
+
+## Run the CPU checks
 
 ```bash
 python tests/run_public_tests.py --groups reproduction b9 --output results/reproduction_check

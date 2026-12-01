@@ -6,6 +6,10 @@ Contextual/Independent manifest templates, explicit BCD chain-name mapping,
 full-STAR refinement, automatic merged CIF output and CPU result checking.
 The sections below describe the general cache preparation and K-rank workflow.
 
+For a larger assembly, the 7U8P guide shows how to prepare seven chain groups
+and run both conditioning modes. It includes full-assembly feature generation
+and contextual cache export with Anthropic Big. [7U8P workflow](../reproduce/large_complexes/README.md)
+
 This tutorial describes the component-parallel particle-refinement workflow
 implemented in [`src/chain_parallel`](../src/chain_parallel). It covers:
 
@@ -143,8 +147,10 @@ Choose groups according to available GPU memory and component sizes. If there
 are more chains than GPUs, place multiple chains in one component group rather
 than assigning multiple manifest entries to one rank.
 
-The manuscript examples use two groups (6ZBH: A versus B--D; 6O77: A--B versus
-C--D), but these are example partitions rather than a two-GPU software limit.
+The [6ZBH example](../examples/6zbh_parallel/README.md) uses two refinement
+GPUs, one for chain A and one for chains B–D. The
+[7U8P Big example](../reproduce/large_complexes/README.md) uses seven
+refinement GPUs, one per chain group.
 
 ## 4. Independent-component refinement
 

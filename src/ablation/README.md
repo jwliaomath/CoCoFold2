@@ -1,7 +1,8 @@
 # Single-GPU ablations
 
-Use the [Figure 4 recipes](../../reproduce/fig4/README.md) for the recorded
-settings. These explicitly pass the paper's `--lr-diffusion 0.00001`.
+The [6ZBH example](../../reproduce/fig4/README.md) shows how to run both
+controls on the same particle subset. It sets the Fine-tuning diffusion-weight
+learning rate to `1e-5`.
 
 These entry points use the current CoCoFold2 input validation, diffusion sampler,
 Gaussian renderer, checkpoint writer, and structure exporter. Run them with the
@@ -14,24 +15,22 @@ python src/ablation/train_random.py --star_data_dir INPUT.star \
   --diffusion_data_dir INITIAL_CACHE.pth \
   --output_trained_model_dir OUTPUT_PREFIX \
   --boxsize BOX --apix APIX --map_resolution CUTOFF \
-  --projection-frame fixed --projection-origin X Y Z
+  --projection-frame fixed --projection-origin X Y Z --decode-mode legacy
 ```
 
-Substitute `train_finetune.py` for the Fine-tuning ablation. Pass `--transR`
-only for datasets whose particle-pose convention needs it. Defaults remain the
-historical legacy renderer, legacy GMM width, 10 epochs, batch size 32, and
-mini-batch size 12. Use `--projection-frame fixed` and a measured
-`--projection-origin` to opt into the corrected fixed-frame projection.
+For Fine-tuning, use `train_finetune.py` and set `--lr-diffusion` to the desired
+AdamW learning rate. The direct entry point defaults to `1e-4`. Use `1e-5` to
+run with the 6ZBH example setting. Pass `--transR` when required by the
+validated particle-pose convention. Supply the projection origin in Å in the
+same coordinate frame as the placed CIF. The direct entry points use the legacy
+renderer and GMM width initialization, 10 epochs, batch size 32, and microbatch
+size 12 by default.
 
-**Random** freezes the diffusion weights, trains an additive latent bias and
-the GMM, and samples fresh diffusion stochasticity on every call. `--seed` is
-applied once at the beginning of the run; it never reseeds individual Random
-samples. **Fine-tuning** trains diffusion weights and the GMM with fixed
-diffusion stochasticity; it does not train a latent bias. Both fit a new rigid
-Kabsch transform to the supplied placed CIF for every decoded structure.
-The FRC objective, mini-batch reduction, GMM regularization, and AdamW learning
-rates follow the original scripts. Fine-tuning uses `--lr-diffusion 0.0001` by
-default. Half-map weighting, block alignment, and training resume are not
-supported by these two entry points. Saved checkpoints and structures are
-post-update snapshots; Random export snapshots preserve the advancing training
-RNG stream. `--check-inputs` can be used before allocating the model.
+**Resampled** (Random) freezes the diffusion weights, trains an additive latent
+bias and the GMM, and uses fresh diffusion noise at each decode. Its diffusion
+random number stream advances from the supplied seed. **Fine-tuning** trains
+diffusion weights and the GMM with fixed diffusion noise. Both fit each decoded
+structure to the placed CIF using a global Kabsch transform. Start each run
+from an initial cache and use `--check-inputs` to validate the inputs before
+allocating the model. Saved checkpoints and structures capture the post-update
+state. Random exports preserve the advancing training RNG stream.

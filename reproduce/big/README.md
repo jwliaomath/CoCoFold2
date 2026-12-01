@@ -1,12 +1,30 @@
 # Contextual cache export with Anthropic Big
 
-This optional adapter reproduces the Big-to-CoCoFold2 cache handoff used in the 7U8P J958 Contextual run. Big computes full-assembly Pairformer features. The export tap selects each component's single features and pair block from the row-wise shards. Conversion reconstructs one local pair block at a time and rebuilds the component relative-position and atom-local features. Full-assembly diffusion and subsequent component-only decoding use separate sampling schedules.
+Use the Anthropic Big adapter to prepare contextual component caches from a
+large assembly, illustrated here with 7U8P. Big computes full-assembly
+Pairformer features. The exporter saves the single features and pair block
+for each component from the row-sharded features. Conversion reconstructs one
+pair block at a time and builds the component's relative-position and
+atom-local features. Full-assembly prediction and component decoding use
+separate diffusion schedules. CoCoFold2 refines the placed components using
+the converted caches. [7U8P refinement guide](../large_complexes/README.md)
 
 ## Inputs and environments
 
-- Have the archived full Protenix input JSON and its local A3M files. The JSON must contain a single protein-only assembly. Each entity must name its existing MSA files with absolute `pairedMsaPath` or `unpairedMsaPath` values. Use the recorded MSA and full-input ordering. Equivalent sequence copies inherit their recorded chain labels here, while experimental placement is a later step.
-- Use the [7U8P case JSON](../large_complexes/7u8p.json) and the seven compatible initial independent diffusion caches. Independent caches supply the frozen weights, constructor configuration and local decode schedule. Conversion checks the atom and residue identities, sequence, and exact frozen weights against the Big export. The [7U8P recipe](../large_complexes/README.md) describes how to prepare the full JSON from the seven input JSONs if needed.
-- Have a local checkout and installation of the [Big optimization kit at `f4f62fa6592ae4938d49b1757bea0cfeff9f468e`](https://github.com/anthropics/uplifting-biomolecular-modeling/tree/f4f62fa6592ae4938d49b1757bea0cfeff9f468e/protenix_v1) with Protenix **1.1.0**. Use the kit's pinned environment and already provisioned weights and chemical data. Perform conversion and local decoding separately in the CoCoFold2 **Protenix 1.0.2** environment. Supply only trusted `.pt` and `.pth` artifacts because they contain serialized Python and tensor objects.
+- Provide one full Protenix input JSON for a single protein-only assembly
+  and its local A3M files. Set absolute `pairedMsaPath` or `unpairedMsaPath`
+  values for each entity. Keep the chain-copy order specified in the case.
+- Provide the case definition and compatible initial independent diffusion
+  caches for all seven groups. The caches supply the constructor settings
+  and local decode schedule. Conversion checks the atom and residue
+  identities, sequence, and frozen weights against the Big export. See the
+  [7U8P case definition](../large_complexes/7u8p.json) and
+  [input preparation guide](../large_complexes/README.md#reassemble-the-full-protenix-input).
+- Set up the Big optimization kit at `f4f62fa6592ae4938d49b1757bea0cfeff9f468e`
+  with Protenix **1.1.0** and provision its weights and chemical data. Use the
+  CoCoFold2 environment with Protenix **1.0.2** for cache conversion and
+  component decoding. Supply only trusted `.pt` and `.pth` files because
+  they contain serialized Python and tensor objects. [Pinned Big kit](https://github.com/anthropics/uplifting-biomolecular-modeling/tree/f4f62fa6592ae4938d49b1757bea0cfeff9f468e/protenix_v1)
 
 ## Prepare a specification
 
@@ -31,7 +49,11 @@ Keep the generated spec with the run. It records the case partition and SHA-256 
 
 ## Export on one node with eight visible GPUs
 
-In the Big environment, set `KIT` to the absolute checkout root and export `PROTENIX_ROOT_DIR` as the existing weights/data root. The 7U8P export reused the successful `7u8p_big8` command settings. The prepared defaults were seed 101, 10 Pairformer cycles, and 200 full-complex diffusion steps. For a historical replay, compare the archived `command.sh` and use its values via `BIG_SEED`, `BIG_CYCLES`, and `BIG_STEPS` if they differ from the defaults below.
+In the Big environment, set `KIT` to the absolute checkout root and export
+`PROTENIX_ROOT_DIR` as the root containing weights and resources. The 7U8P
+example uses eight GPUs for export, seed 101, 10 Pairformer cycles and 200
+full-assembly diffusion steps. The command exposes `BIG_SEED`, `BIG_CYCLES`
+and `BIG_STEPS` as overrides.
 
 ```bash
 (
@@ -67,19 +89,34 @@ python "$REPO/reproduce/big/decode_caches.py" --spec "$RUN_DIR/spec.json" \
   --coco-src "$REPO/src" --device cuda:0 --seed 42
 ```
 
-`caches/{component}_big_contextual_diffusion_data.pth` is the input cache for refinement. Check `CACHE_COMPLETE.json` and `DECODE_COMPLETE.json`. `SOURCE_EXPORT_MANIFEST.json` gives all components the same content-addressed source identity. The two decoded CIFs contain the same unplaced coordinates, with either the cache's native chain names or the archived experiment's original chain names. The [7U8P recipe](../large_complexes/README.md) describes the placed inputs and grouped particle refinement. With a freshly exported cache and an archived placement, validate the atom identities, chain mapping and grouped inputs before training. Archive-byte validation applies to the exact archived cache and placement pair.
+`caches/{component}_big_contextual_diffusion_data.pth` is the input cache for
+refinement. Check `CACHE_COMPLETE.json` and `DECODE_COMPLETE.json`.
+`SOURCE_EXPORT_MANIFEST.json` identifies the shared source of the component
+caches. Each component has two decoded CIFs with the same unplaced coordinates.
+One uses the cache's native chain names and the other uses the case's original
+chain names. Fit the component structures into the experimental frame and
+validate their atom identities and chain maps before training. [7U8P refinement guide](../large_complexes/README.md)
 
 ## Smoke tests
 
-For a fresh end-to-end smoke, start with a fresh `RUN_DIR` and set `BIG_SEED=101 BIG_CYCLES=10 BIG_STEPS=5` before the export command above. Use the same full 7U8P input, pinned weights and eight GPUs. The exporter writes the shards before it calls the full-complex diffusion sampler. Five steps shorten that last operation while keeping upstream feature generation and rank dispatch in the check. Full-complex Pairformer compute and initial compilation can still be substantial.
+For an end-to-end smoke run, use a fresh `RUN_DIR` and export
+`BIG_SEED=101 BIG_CYCLES=10 BIG_STEPS=5` before the command above. Use the
+full 7U8P input, pinned weights and eight GPUs. Five steps shorten
+full-assembly diffusion. The run still includes full-assembly Pairformer
+feature generation and any initial compilation.
 
-Complete the single-GPU conversion and decode. An `EXPORT_COMPLETE.json` plus seven successful components in both `CACHE_COMPLETE.json` and `DECODE_COMPLETE.json` establish the cache and decode handoff. Record the shortened full-complex sample separately from the archived prediction and refinement results. The pinned CLI exposes the short schedule and the local CPU test verifies its argument handoff. Real GPU execution is a separate check.
+Complete the single-GPU conversion and decode. Check for
+`EXPORT_COMPLETE.json` and seven successful components in both
+`CACHE_COMPLETE.json` and `DECODE_COMPLETE.json` before preparing refinement.
 
 To test just the single-GPU stages, use the exact `spec.json` and `shards` directory from a completed export in the [conversion and decode commands](#convert-and-decode-on-one-gpu). Keep output directories fresh. The spec must match `shards/request.json` and its independent cache paths must resolve. That smoke exercises the saved-shard checks, assembly of the seven component caches and local decoding. A fresh eight-GPU smoke additionally covers the upstream Big launcher and feature export.
 
 ## Repair an early export
 
-The original 7U8P export required a metadata-only repair. Fresh conversions already write the needed source identity. For an early successful run, supply its original spec, shard markers and original finalize directory. The repair writes a fresh directory containing the repaired caches and the existing decoded CIFs, verifies tensor equality, and checks the complete token/atom partition.
+For a legacy export that needs corrected partition metadata, supply its
+original spec, shard markers and finalize directory. The repair writes a
+fresh directory with the repaired caches and existing decoded CIFs, verifies
+tensor equality and checks the complete token and atom partition.
 
 ```bash
 python "$REPO/reproduce/big/repair_partition_metadata.py" \
