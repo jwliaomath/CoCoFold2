@@ -2,12 +2,12 @@
 
 **Preprint:** [CoCoFold2: scalable latent refinement of diffusion-based protein structure predictions from limited-particle cryo-EM data](https://doi.org/10.65215/LTSpreprints.2026.09.15.000338) · LangTaoSha, 2026.
 
-**Project website and tutorials:** https://jwliaomath.github.io/CoCoFold2/
+[Project website](https://jwliaomath.github.io/CoCoFold2/) · [User Guide](https://jwliaomath.gitbook.io/cocofold2/)
 
-CoCoFold2 refines a protein structure against cryo-EM particle observations
-using a frozen Protenix-v1 diffusion prior. It optimizes a target-specific latent
-perturbation and, by default, Gaussian renderer amplitudes and widths. Network
-weights remain frozen. Fixed stochasticity supports deterministic latent
+CoCoFold2 refines a protein structure against cryo-EM particle observations.
+The default workflow uses a frozen Protenix-v1 diffusion prior and optimizes a
+target-specific latent perturbation together with Gaussian renderer amplitudes
+and widths. Fixed stochasticity supports deterministic latent
 refinement within the selected sampling setup; it does not optimize an
 expectation over all diffusion samples.
 

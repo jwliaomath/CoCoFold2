@@ -6,7 +6,7 @@ This document describes the inputs consumed by the current particle-guided relea
 
 ### 1. Protenix input JSON
 
-The JSON must be valid for the compatible Protenix 1.0.2 inference pipeline and reference the protein sequence and any MSA/template inputs required by that pipeline.
+For inference with `src/inference.py`, supply a Protenix 1.0.2 JSON with the protein sequence and any MSA/template inputs required by that pipeline.
 
 ### 2. Protein sequence and Protenix resources
 
@@ -124,7 +124,8 @@ starts, axis order, voxel size and box size before selecting the point. See
 for the zero-origin-box-center and centered-molmap examples. Multi-GPU
 component references must all use this same physical frame.
 
-The deposited reference structure must not be used for this step in the reported experiment.
+For an independent comparison with a deposited structure, fit the prediction
+to the experimental map and reserve the deposited model for evaluation.
 
 ### 10. Cached diffusion tensor file
 
@@ -135,3 +136,10 @@ params/6zbh_diffusion_data.pth
 ```
 
 It contains the frozen diffusion-module state, conditional representations, cached `pair_z` or `z_trunk`, atom-level caches, noise schedule, configuration and initial prediction dictionary required for iterative refinement.
+
+For **Big Contextual** export, prepare a full-assembly protein-only JSON with
+local, precomputed A3M files, a case definition assigning chains to groups,
+and one compatible independent diffusion cache per group. After conversion,
+refinement takes each group's contextual cache and its decoded CIF placed in
+the common experimental frame. See the [7U8P input checklist](../reproduce/large_complexes/README.md#inputs)
+and [Big export instructions](../reproduce/big/README.md).

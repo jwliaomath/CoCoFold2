@@ -1,9 +1,14 @@
 # Installation and environment validation
 
 CoCoFold2 runs directly from the repository root; it has no editable-install
-package. The full model workflow targets Linux, Python 3.11 and Protenix-v1
+package. The CoCoFold2 refinement environment targets Linux, Python 3.11 and Protenix-v1
 (`protenix==1.0.2`). Model weights, common data and MSA resources are separate
 inputs, not included in the public source archive.
+
+For large assemblies that need Big, use a separate environment with the pinned
+Big kit and Protenix 1.1.0 to export full-assembly features. Switch back to the
+CoCoFold2 environment (`protenix==1.0.2`) to convert the exported blocks, decode
+the components and run refinement. See the [Big environment and input requirements](../reproduce/big/README.md#inputs-and-environments).
 
 ## Software requirements
 

@@ -1,29 +1,25 @@
 # Component-parallel CoCoFold2 refinement
 
-For the concrete two-GPU **6ZBH A + BCD (1+3)** workflow, start with
-[the complete example](../examples/6zbh_parallel/README.md). It includes
-Contextual/Independent manifest templates, explicit BCD chain-name mapping,
-full-STAR refinement, automatic merged CIF output and CPU result checking.
-The sections below describe the general cache preparation and K-rank workflow.
+Each refinement GPU decodes one group of chains. **Independent** conditioning
+runs the Pairformer separately for each group. **Contextual** conditioning
+runs it on the complete assembly and retains the features for each group.
 
-For a larger assembly, the 7U8P guide shows how to prepare seven chain groups
-and run both conditioning modes. It includes full-assembly feature generation
-and contextual cache export with Anthropic Big. [7U8P workflow](../reproduce/large_complexes/README.md)
+## Choose a cache preparation workflow
 
-This tutorial describes the component-parallel particle-refinement workflow
-implemented in [`src/chain_parallel`](../src/chain_parallel). It covers:
+| When to use it | How to prepare the caches |
+| --- | --- |
+| Each group needs only its own sequence context | **Independent.** Generate a cache from each group's input JSON. The [two-GPU 6ZBH example](../examples/6zbh_parallel/README.md) groups A separately from B, C and D. |
+| The standard full-assembly cache fits on one GPU during inference | **Single-GPU Contextual.** Generate the full cache once, then extract the rows and pair block for each group (Section 5). See the [6ZBH cache commands](../examples/6zbh_parallel/README.md#prepare-contextual-caches-for-6zbh). |
+| The full Pairformer and its output (`z_trunk`) fit on one GPU, but constructing the full diffusion cache is too expensive | **Single-GPU Contextual with deferred cache construction.** Split `z_trunk` first and build `pair_z` locally for each group (Section 6). |
+| Full-assembly Pairformer features exceed one GPU's memory and you need full-assembly context | **Big Contextual.** Distribute the Pairformer across GPUs and export the selected groups directly from its row-sharded features. See the [7U8P workflow](../reproduce/large_complexes/README.md). |
 
-1. **Independent-component refinement**, in which Protenix caches are generated
-   separately for user-defined component groups;
-2. **Contextual-component refinement**, in which one full-complex Pairformer
-   cache is divided into contextual component caches; and
-3. a memory-conscious contextual path that saves full-complex `z_trunk`, splits
-   it first, and then materializes component-local `pair_z` caches.
-
-The implementation is not restricted to two GPUs. With the current manifest
-format, a run uses one component group per process/rank. A manifest containing
-`K` component groups is therefore launched with `K` processes, normally on
-`K` GPUs. A component group may contain one chain or several chains.
+For Big, define the chain groups before export and supply a full protein-only
+input JSON with precomputed MSAs and one compatible Independent cache per
+group. The exporter writes group feature shards without saving a full-assembly
+diffusion cache. Convert the shards to Contextual caches, decode an initial CIF
+for each group, and fit those CIFs into the same experimental coordinate frame.
+The 7U8P example uses eight GPUs for export, one for conversion and decoding,
+and seven for refinement. [Big adapter instructions](../reproduce/big/README.md)
 
 ## Scope and approximation boundary
 
@@ -42,17 +38,10 @@ assembled model. Particle
 sign, translation, CTF and FRC loss are then applied to the assembled
 projection, allowing one particle-space objective to update every component.
 
-The two cache strategies differ before this shared objective:
-
-| Strategy | Pairformer calculation | Information retained in each component cache |
-|---|---|---|
-| Independent-component | Run separately for each component group | Component-only sequence context |
-| Contextual-component | Run once for the complete assembly | Full-complex contextual single rows and the selected pair diagonal block |
-
-Neither strategy is exact full-complex Protenix refinement. Component-local
-diffusion omits cross-component diffusion attention and joint coordinate
-generation. Contextual-component refinement also requires the full Pairformer
-and its full pair representation to fit once.
+Each Contextual cache retains the single features for its tokens and the pair
+features for pairs of tokens within that group. With either conditioning
+strategy, component-local diffusion omits cross-component diffusion attention
+and joint coordinate generation.
 
 ## 1. Installation and repository layout
 
@@ -297,8 +286,10 @@ A trailing slash is not required.
 
 ## 5. Contextual-component refinement
 
-Contextual-component refinement uses one complete-assembly Pairformer cache
-and extracts one contextual cache for every component group.
+Use this section for single-GPU inference when the standard full-assembly
+cache fits, or start at Section 5.2 if you already have that cache. If the
+full Pairformer exceeds one GPU's memory, follow the
+[Big export and conversion workflow](../reproduce/big/README.md).
 
 ### 5.1 Generate a full-complex cache
 
@@ -321,8 +312,8 @@ The expected cache is:
 runs/target/contextual/full_cache/target_full_diffusion_data.pth
 ```
 
-If generating full-complex shared diffusion variables is impractical, use the
-`z_trunk` workflow in Section 6 instead.
+If the full Pairformer fits but the shared diffusion variables are too large,
+follow Section 6 to construct them separately for each group.
 
 ### 5.2 Inspect numeric `asym_id` assignments
 
@@ -421,15 +412,19 @@ components:
     cif_path: fitted/target_DEF_contextual_fitted.cif
 ```
 
-Do not mix independent and contextual caches in one run. The trainer also
-requires all contextual caches to record the same full source-cache hash.
+Use one conditioning strategy per run. All Contextual caches in the manifest
+must record the same `source_cache_sha256`. For a split cache this is the hash
+of the full source cache. For Big it is the hash of `SOURCE_EXPORT_MANIFEST.json`
+from the export used for all groups.
 
 Launch the contextual run with the same `torchrun` command used in Section
 4.4, changing only the manifest and output prefix. For a controlled comparison,
 keep the component partition, particles, checkpoint, frame placement policy,
 diffusion settings, batch sizes and checkpoint-selection rule matched.
 
-## 6. Large-complex contextual cache: `z_trunk` first, local `pair_z` later
+<a id="6-large-complex-contextual-cache-z_trunk-first-local-pair_z-later"></a>
+
+## 6. Single-GPU Contextual with deferred cache construction
 
 The standard shared-cache path constructs full-complex `pair_z`, `p_lm` and
 `c_l` during inference. For a large assembly, these additional full-complex
@@ -483,9 +478,6 @@ In the current source, the diffusion cache is written before the final
 full-complex coordinate-sampling call. If that later call fails, retain the
 error log and validate the cache explicitly; a saved cache does not imply that
 full-complex coordinate generation succeeded.
-
-This pathway still requires the full Pairformer and full `z_trunk` to fit. It
-does not solve the Pairformer memory boundary.
 
 ### 6.2 Inspect and split the `z_trunk` cache
 
@@ -620,7 +612,7 @@ Before interpreting a run, confirm:
 
 1. the manifest entry count equals `WORLD_SIZE`;
 2. all ranks used the same frozen diffusion weights;
-3. all contextual caches have the same full source-cache hash;
+3. all Contextual caches share the source hash described in Section 5.5;
 4. every fitted CIF matches its cache in atom count and ordering;
 5. every component is in the same experimental frame;
 6. all ranks received the same particle indices;
