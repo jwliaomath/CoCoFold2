@@ -150,6 +150,10 @@ This fitted model is the optimization-frame topology and placement template supp
 
 ## Stage F — Particle-guided refinement
 
+This stage uses fixed diffusion noise and optimizes the latent bias with frozen
+diffusion weights. To compare this setup with fresh noise or weight updates,
+follow the [6ZBH Resampled and Fine-tuning tutorial](../reproduce/fig4/README.md).
+
 ### Example configuration with fixed stochasticity
 
 ```bash

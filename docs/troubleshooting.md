@@ -12,15 +12,23 @@ in the relevant execution path before `torch.utils.checkpoint.checkpoint` is acc
 
 ## CUDA out of memory
 
-Reduce `--batch_size` and/or `--mini_batch_size`. Peak memory also increases with:
+Check which stage ran out of memory.
 
-- sequence and chain length;
-- number of generated atoms;
-- particle box size;
-- diffusion attention/chunk settings;
-- cached representation size.
-
-Changing mini-batch size affects throughput and may change legacy loss scaling; it is not guaranteed to be a numerically neutral memory adjustment. Record any changed settings when comparing runtimes.
+- **Preparing full-assembly features on one GPU.** If the full `z_trunk` fits
+  but constructing the full diffusion cache fails, split the trunk by group and
+  build each group's diffusion cache separately. If the full Pairformer itself
+  exceeds GPU memory, use Big for distributed feature generation and contextual
+  export. Particle batch settings only take effect during refinement.
+  See [cache preparation options](component_parallel_tutorial.md) and
+  [Big export for 7U8P](../reproduce/big/README.md).
+- **Decoding a component.** Check the residue and atom counts for the group on
+  the failing GPU. If a multi-chain group is too large, rebalance whole chains
+  across groups and prepare caches and placed structures for the new partition.
+- **Rendering particles or backpropagating the image loss.** Start by reducing
+  `--mini_batch_size` while keeping `--batch_size` fixed. The renderer processes
+  fewer images at once, which helps especially with large particle boxes.
+  Record the change when comparing runs because microbatch size can affect
+  throughput and legacy loss scaling.
 
 ## Missing STAR columns
 

@@ -1,8 +1,9 @@
 # CoCoFold2 User Guide
 
-CoCoFold2 refines protein structure predictions from limited-particle cryo-EM
-observations using a frozen Protenix-v1 diffusion prior. This guide covers
-installation, input preparation, refinement and inspection of saved results.
+The default CoCoFold2 workflow refines protein structure predictions from
+limited-particle cryo-EM observations using a frozen Protenix-v1 diffusion
+prior. This guide covers installation, input preparation, refinement and
+inspection of saved results.
 
 [Project website](https://jwliaomath.github.io/CoCoFold2/) ·
 [Source code](https://github.com/jwliaomath/CoCoFold2) ·
@@ -29,9 +30,12 @@ common resources and sequence/MSA inputs are separate from the source checkout.
 | Task | Guide |
 | --- | --- |
 | Refine a complete structure on one GPU | [Single-GPU 6ZBH tutorial](particle_tutorial_6zbh.md) |
+| Compare resampling the diffusion noise with fine-tuning the diffusion weights | [6ZBH ablations: Resampled and Fine-tuning](../reproduce/fig4/README.md) |
 | Refine components across two GPUs | [Parallel 6ZBH example](../examples/6zbh_parallel/README.md) |
-| Prepare Independent or Contextual component caches | [Component preparation](component_parallel_tutorial.md) |
+| Choose how to prepare Independent or Contextual component caches | [Preparing component caches](component_parallel_tutorial.md) |
+| Keep full-assembly context when Pairformer features exceed single-GPU memory | [7U8P large-complex workflow](../reproduce/large_complexes/README.md) · [Contextual cache export with Big](../reproduce/big/README.md) |
 | Use separate rigid transforms for chains or blocks | [Alignment guide](block_rigid_alignment.md) |
+| Share a decoded structure across particle microbatches during refinement | [Shared decoding](shared-decoding.md) |
 | Understand options and saved states | [Parameters](parameter_guide.md) and [outputs/restart](outputs_and_restart.md) |
 
 ## Interpreting results
