@@ -1,5 +1,11 @@
 # Public CLI reference
 
+## Prepare protein MSAs
+
+Run `python tools/prepare_msa.py --help` for all options. The
+[FASTA input guide](data_requirements.md#prepare-msas-from-fasta) covers
+online ColabFold searches, offline reuse and the handoff to `src/inference.py`.
+
 ## Fresh GMM width options
 
 Both `src/train.py` and `src/chain_parallel/train_chain_parallel_2d.py` additionally

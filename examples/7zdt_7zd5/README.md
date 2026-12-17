@@ -52,6 +52,10 @@ STAR paths are relative to the simulation directory. This step needs no model.
 
 ## 3. Predict, then place the initial model
 
+If starting from the 7ZDT FASTA, [prepare the MSAs](../../docs/data_requirements.md#prepare-msas-from-fasta)
+using `--name 7zdt` and supply `input_ready.json` to `--input-json` below.
+For an existing run, reuse its original JSON and alignments.
+
 ```bash
 export PROTENIX_ROOT_DIR=/absolute/path/to/protenix_resources
 python examples/7zdt_7zd5/run_case.py predict \

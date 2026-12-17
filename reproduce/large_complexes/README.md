@@ -56,11 +56,18 @@ basenames and chain maps. The SHA-256 fields identify the saved input files.
 
 ### Reassemble the full Protenix input
 
-Use a full Protenix JSON with the chain order in `7u8p.json`, or assemble it
-from the per-group JSONs with precomputed MSAs. The helper preserves the case's
-copy ordering and reuses the first group's MSA for each sequence in rank
-order. It checks the sequence identity and copy counts against the case.
-Supply one `--block-input ID=JSON` for every component.
+For a new ColabFold search, [prepare one input](../../docs/data_requirements.md#prepare-msas-from-fasta)
+from the full assembly FASTA in the `full_chain_order` of `7u8p.json`. Pass
+the absolute path of `input_ready.json` as `FULL_INPUT` to the Big adapter.
+Do not combine pairing files from separate group searches. The tool assigns
+pair IDs by row within each search, so equal IDs in different searches can
+refer to unrelated hits.
+
+For archived group inputs with compatible MSAs, the helper below reconstructs
+the full JSON in the case's copy order. It checks sequence identities and
+copy counts and takes the first available MSA for each sequence in rank
+order. It does not recompute cross-group pairings. Supply one
+`--block-input ID=JSON` for every component.
 
 ```bash
 python reproduce/large_complexes/prepare_full_input.py --case 7u8p \

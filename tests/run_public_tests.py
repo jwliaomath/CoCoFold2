@@ -55,6 +55,7 @@ DESCRIPTIONS = {
     'test_b7b_cli': 'Model-free parallel CLI argument checks',
     'test_b8_case': '6ZBH example scripts, outputs, progress, records and performance reports (no model execution)',
     'test_b9_release': 'Public packaging boundaries, dependencies, documentation links and argument help',
+    'test_prepare_msa': 'Offline MSA requests, pairing integrity and portable input reuse',
 }
 
 

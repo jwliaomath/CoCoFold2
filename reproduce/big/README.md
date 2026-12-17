@@ -14,6 +14,9 @@ the converted caches. [7U8P refinement guide](../large_complexes/README.md)
 - Provide one full Protenix input JSON for a single protein-only assembly
   and its local A3M files. Set absolute `pairedMsaPath` or `unpairedMsaPath`
   values for each entity. Keep the chain-copy order specified in the case.
+  For a new full-assembly FASTA, the [ColabFold input guide](../../docs/data_requirements.md#prepare-msas-from-fasta)
+  explains how to generate `input_ready.json` for `FULL_INPUT`. Check that the
+  JSON uses explicit A3M paths if you reuse older alignments.
 - Provide the case definition and compatible initial independent diffusion
   caches for all seven groups. The caches supply the constructor settings
   and local decode schedule. Conversion checks the atom and residue

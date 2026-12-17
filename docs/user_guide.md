@@ -29,6 +29,7 @@ common resources and sequence/MSA inputs are separate from the source checkout.
 
 | Task | Guide |
 | --- | --- |
+| Prepare a Protenix input from protein FASTA | [Search ColabFold or reuse local MSAs offline](data_requirements.md#prepare-msas-from-fasta) |
 | Refine a complete structure on one GPU | [Single-GPU 6ZBH tutorial](particle_tutorial_6zbh.md) |
 | Compare resampling the diffusion noise with fine-tuning the diffusion weights | [6ZBH ablations: Resampled and Fine-tuning](../reproduce/fig4/README.md) |
 | Refine components across two GPUs | [Parallel 6ZBH example](../examples/6zbh_parallel/README.md) |
