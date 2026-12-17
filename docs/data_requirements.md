@@ -8,6 +8,85 @@ This document describes the inputs consumed by the current particle-guided relea
 
 For inference with `src/inference.py`, supply a Protenix 1.0.2 JSON with the protein sequence and any MSA/template inputs required by that pipeline.
 
+#### Prepare MSAs from FASTA
+
+If your Protenix JSON and alignment files are ready, pass the JSON directly
+to `src/inference.py --input_json_path`. Keep the original alignments when
+reproducing an earlier run. New searches may return different hits and
+pairings. If you change the MSAs, regenerate the initial structure and
+prediction caches together.
+
+For a new target, `tools/prepare_msa.py` prepares multiple sequence alignments
+(MSAs) for local Protenix-v1 prediction. It uses the Python 3.11 standard
+library. Run it from the repository root with one protein FASTA record per
+chain in assembly order. A header such as `>A count=2` specifies two
+consecutive copies.
+
+**Check the input locally first.** The tool defaults to a public ColabFold
+search if you omit both source options. The following preview makes no network
+requests and writes no files. Its output includes the sequences.
+
+```bash
+python tools/prepare_msa.py --fasta input.fasta --name target --output msa --plan-only
+```
+
+Choose **one** of the two options below and use a new output directory.
+
+##### Reuse local alignments offline
+
+```bash
+python tools/prepare_msa.py --fasta input.fasta --name target --output msa --existing-msa-json archive/input.json
+```
+
+Supply a single target with only `proteinChain` entries and local A3M files.
+The tool checks the chain order and copy counts against the FASTA after
+expanding repeated chains. It resolves relative MSA paths from the source
+JSON's directory and checks each A3M query. Inline alignments are unsupported.
+For distinct sequences, a missing pairing file produces a warning. Review it
+before using an intentionally unpaired input. Keep the original A3M files in
+place because the new JSON references them directly.
+
+##### Search ColabFold online
+
+Use this option only for a small number of sequences you can share publicly.
+The tool sends sequences with generated IDs to the
+[ColabFold service](https://api.colabfold.com) and omits FASTA headers.
+Use one client at a time and follow the
+[ColabFold usage guidance](https://github.com/sokrypton/ColabFold#faq).
+Use local alignments for confidential sequences or large batches.
+
+```bash
+python tools/prepare_msa.py --fasta input.fasta --name target --output msa --backend colabfold
+```
+
+The tool searches once per distinct sequence and stores `non_pairing.a3m`
+and `pairing.a3m` in numbered directories (`msa/0/`, `msa/1/`, ...).
+With one distinct sequence, the pairing file contains only the query.
+With multiple distinct sequences, the tool also requests paired alignments
+and stops if the service returns no usable cross-chain pair.
+
+##### Use the prepared JSON
+
+After a successful run, use the path printed as `MSA_READY_JSON`. Pass
+`--input_json_path msa/input_ready.json` to [Stage C of the inference tutorial](particle_tutorial_6zbh.md)
+with the remaining arguments for your target. Review `msa/msa_summary.json`
+for warnings and file locations. If preparation fails, retry in a fresh
+directory. The intermediate `input.json` can exist even after a failed search.
+
+`input_ready.json` uses absolute paths. To move an online search to another
+machine, copy the entire `msa/` directory and the FASTA. Rebuild local paths
+offline on the destination machine and keep the copied A3M files in place.
+
+```bash
+python tools/prepare_msa.py --fasta input.fasta --name target --output msa_local --existing-msa-json moved/msa/input_portable.json
+```
+
+Use `msa_local/input_ready.json` on that machine. Only the online search
+writes `input_portable.json`.
+
+To test the tool offline with synthetic inputs, run
+`python -B tests/public/test_prepare_msa.py`.
+
 ### 2. Protein sequence and Protenix resources
 
 Provide all sequence, MSA and template resources referenced by the input JSON. Protenix model parameters are not distributed by CoCoFold2.

@@ -72,7 +72,11 @@ the STAR's directory when that option is omitted.
 
 ## Stage C — Frozen Protenix inference and cache generation
 
-Run this command from the CoCoFold2 repository root:
+Run the following command from the CoCoFold2 repository root with the JSON
+from Stage B. If you [prepare MSAs from FASTA](data_requirements.md#prepare-msas-from-fasta),
+use `--name 6zbh` and replace `data/6zbh/input/6zbh.json` below with the path
+to `input_ready.json`. For the shell wrappers, set `INPUT_JSON` in `env.sh`
+to the absolute path of that file.
 
 ```bash
 python -u src/inference.py \

@@ -13,6 +13,12 @@ runs it on the complete assembly and retains the features for each group.
 | The full Pairformer and its output (`z_trunk`) fit on one GPU, but constructing the full diffusion cache is too expensive | **Single-GPU Contextual with deferred cache construction.** Split `z_trunk` first and build `pair_z` locally for each group (Section 6). |
 | Full-assembly Pairformer features exceed one GPU's memory and you need full-assembly context | **Big Contextual.** Distribute the Pairformer across GPUs and export the selected groups directly from its row-sharded features. See the [7U8P workflow](../reproduce/large_complexes/README.md). |
 
+Starting from FASTA? [Prepare the MSAs](data_requirements.md#prepare-msas-from-fasta)
+for the chains in each Independent input. For Contextual inference, use one
+full-assembly input with the chain order and copy counts of your case.
+Pair IDs are local to each search, so [prepare the full input](../reproduce/large_complexes/README.md#reassemble-the-full-protenix-input)
+without mixing pairings from separate group searches.
+
 For Big, define the chain groups before export and supply a full protein-only
 input JSON with precomputed MSAs and one compatible Independent cache per
 group. The exporter writes group feature shards without saving a full-assembly

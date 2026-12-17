@@ -44,6 +44,17 @@ to JSON, Markdown and JUnit XML. An analytic decoder is used where needed;
 this is not a real-model test.
 See [test levels and commands](tests/README_public_tests.md).
 
+## Prepare sequence inputs
+
+For a new protein FASTA, [prepare multiple sequence alignments (MSAs)](docs/data_requirements.md#prepare-msas-from-fasta)
+with `tools/prepare_msa.py`. The tool uses the public ColabFold service by
+default. Use `--plan-only` for an offline preview or `--existing-msa-json`
+to reuse local alignments without sending sequences.
+
+Already have a complete Protenix JSON and its alignment files? Pass it directly
+to `src/inference.py --input_json_path`. Prediction still runs locally with
+Protenix-v1 and requires no Protenix MSA service.
+
 ## Try the small real-model example
 
 Use the [7ZDT/7ZD5 walkthrough](examples/7zdt_7zd5/README.md): generate a 3 Å

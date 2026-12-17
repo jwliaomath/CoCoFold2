@@ -120,6 +120,11 @@ also pass `--resource-root "$PROTENIX_ROOT_DIR"`. The environment variable
 selects upstream module resources; the CLI flag selects CoCoFold2's explicit
 checkpoint/data configuration. The example wrappers provide both.
 
+For new FASTA inputs, the [MSA preparation tool](data_requirements.md#prepare-msas-from-fasta)
+uses the Python 3.11 standard library. It can reuse local alignments offline
+or search the public ColabFold service (the default). You can run this step
+without a GPU, Protenix weights or a local ColabFold installation.
+
 Follow the cluster's rules for installation and compilation. Run model imports,
 GPU checks and actual prediction/refinement on a compute node. The inspector
 records installed packages, import errors, the Protenix import location and

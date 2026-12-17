@@ -153,6 +153,7 @@
 !/tests/public/test_b7b_parallel.py
 !/tests/public/test_b8_case.py
 !/tests/public/test_b9_release.py
+!/tests/public/test_prepare_msa.py
 !/tests/public/test_checkpoint_io.py
 !/tests/public/test_epoch_restart.py
 !/tests/public/test_fixed_frame_semantics.py
@@ -172,6 +173,7 @@
 !/tests/test_gmm_peak3d.py
 !/tools/build_public_release.py
 !/tools/inspect_environment.py
+!/tools/prepare_msa.py
 # Project website sources; generated HTML and local reports stay ignored.
 !/website/
 /website/*
